@@ -1,5 +1,7 @@
 # NetPulse
 
+<img width="2880" height="2184" alt="screencapture-127-0-0-1-8000-docs-2026-12-01-15_09_28" src="https://github.com/user-attachments/assets/1154413d-d3cd-4a33-8b7a-47cdaa397096" />
+
 NetPulse is a beginner's FastAPI architecture exercise. It does not ping devices
 and is not a production monitoring system. Devices and alerts live in memory and
 are lost when the server restarts. Run one server process; multiple workers have
