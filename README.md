@@ -37,19 +37,34 @@ terminal to stop it. Run tests in a separate terminal if the server is running.
    }
    ```
 
-2. In `PATCH /devices/{device_id}/status`, enter `RTR-101` as the ID and
+2. Register `SW-102` with name `Floor Switch`, type `switch`, IP
+   `192.168.10.2`, and status `online`. Execute `GET /devices/summary` to
+   see the totals and sorted device types.
+3. In `PATCH /devices/{device_id}/status`, enter `RTR-101` as the ID and
    `{"status": "offline"}` as the request body. Execute twice; both return 200.
-3. Execute `GET /alerts`: there should be exactly one alert. Registering the
+4. Execute `GET /alerts`: there should be exactly one alert. Registering the
    same ID again returns 409. Restart the server for a clean slate or use
    another ID.
+5. Execute `GET /devices/RTR-101/probe`. This is a simulation, not a real
+   network check; it does not change the device status or create alerts.
 
-For submission, capture the six Swagger endpoints, successful registration,
-the single alert after two updates, and passing pytest output.
+The static `/devices/summary` path is reserved for the summary, so do not use
+`summary` as a device ID.
+
+Compare sequential and concurrent simulated checks from the project root:
+
+```powershell
+.\.venv\Scripts\python.exe -m examples.async_probe_demo
+```
+
+For submission, capture the eight Swagger endpoints, successful registration,
+the single alert after two updates, the probe, demo and passing pytest output.
 
 ## Architecture
 
-The **routes** validate requests and translate service errors into HTTP
-responses. The **service** enforces uniqueness and detects status transitions.
+The **routes** validate requests; application exception handlers translate
+service errors into HTTP responses. The **service** enforces uniqueness,
+summarizes devices and detects status transitions.
 The **repository** owns device and alert storage and returns copies. The
 **event** records an alert with a UTC timestamp when a device goes offline.
 These modules are deployed together as one modular monolith.

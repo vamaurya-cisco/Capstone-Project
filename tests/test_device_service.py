@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -9,6 +10,7 @@ from app.services.device_service import (
     DeviceNotFoundError,
     DeviceService,
 )
+from app.services.probe import simulate_device_probe
 
 
 @pytest.fixture
@@ -51,6 +53,40 @@ def test_missing_device(setup_service):
         service.get("missing")
     with pytest.raises(DeviceNotFoundError):
         service.update_status("missing", "offline")
+
+
+def test_device_summary_empty_and_populated(setup_service):
+    service, _ = setup_service
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 0,
+        "online_count": 0,
+        "offline_count": 0,
+        "device_types": [],
+    }
+    service.register(make_device())
+    service.register(DeviceCreate(
+        device_id="SW-102", name="Floor Switch", device_type="switch",
+        ip_address="192.168.10.2",
+    ))
+    service.register(DeviceCreate(
+        device_id="RTR-103", name="Other Router", device_type="router",
+        ip_address="192.168.10.3",
+    ))
+    service.update_status("RTR-101", "offline")
+    assert service.get_device_summary().model_dump() == {
+        "total_devices": 3,
+        "online_count": 2,
+        "offline_count": 1,
+        "device_types": ["router", "switch"],
+    }
+
+
+def test_simulated_probe():
+    assert asyncio.run(simulate_device_probe("RTR-101")) == {
+        "device_id": "RTR-101",
+        "reachable": True,
+        "simulated": True,
+    }
 
 
 def test_initial_offline_does_not_alert(setup_service):
