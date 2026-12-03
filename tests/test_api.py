@@ -1,17 +1,26 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
+from app.db import database
+import app.main as main
 from app.main import app
-from app.repositories.device_repository import InMemoryDeviceRepository
-from app.routes import devices
-from app.services.device_service import DeviceService
 
 
 @pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setattr(devices, "service", DeviceService(InMemoryDeviceRepository()))
-    with TestClient(app) as test_client:
-        yield test_client
+def client(monkeypatch, tmp_path):
+    engine = create_engine(
+        f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
+        connect_args={"check_same_thread": False},
+    )
+    monkeypatch.setattr(database, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setattr(main, "engine", engine)
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        engine.dispose()
 
 
 def test_endpoints_and_transition(client):
