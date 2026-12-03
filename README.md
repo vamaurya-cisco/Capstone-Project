@@ -1,5 +1,5 @@
 # NetPulse
-<img width="2880" height="2642" alt="screencapture-127-0-0-1-8001-docs-2026-12-02-14_41_33" src="https://github.com/user-attachments/assets/b2ff1b50-db31-46b0-8752-f93b493ad942" />
+<img width="2880" height="2642" alt="screencapture-127-0-0-1-8002-docs-2026-12-03-14_27_48" src="https://github.com/user-attachments/assets/9a85d9e2-75bd-4a69-97c8-14613ef268f4" />
 
 NetPulse is a beginner's FastAPI architecture exercise. It does not ping devices
 and is not a production monitoring system. Devices and alerts are stored in the
