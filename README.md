@@ -1,4 +1,5 @@
 # NetPulse capstone: Hands-on 1-9
+<img width="2880" height="2642" alt="screencapture-127-0-0-1-8002-docs-2026-12-03-14_27_48" src="https://github.com/user-attachments/assets/9a85d9e2-75bd-4a69-97c8-14613ef268f4" />
 
 NetPulse is a local learning project for managing network devices and alerts.
 Hands-on 1-7 use the FastAPI application and its React frontend. Hands-on 8
