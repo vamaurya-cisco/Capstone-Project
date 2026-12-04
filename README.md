@@ -1,34 +1,92 @@
-# NetPulse
-<img width="2880" height="2642" alt="screencapture-127-0-0-1-8001-docs-2026-12-02-14_41_33" src="https://github.com/user-attachments/assets/b2ff1b50-db31-46b0-8752-f93b493ad942" />
+# NetPulse capstone: Hands-on 1-9
 
-NetPulse is a beginner's FastAPI architecture exercise. It does not ping devices
-and is not a production monitoring system. Devices and alerts are stored in the
-local `netpulse.db` SQLite file and persist when the server restarts. Run the
-server from the project root so it finds the same database.
+NetPulse is a local learning project for managing network devices and alerts.
+Hands-on 1-7 use the FastAPI application and its React frontend. Hands-on 8
+is a **separate Django application** inside this folder, with its own database.
+Hands-on 9 describes security work to add to the FastAPI application; it is
+not implemented in the current code. This project is not production-ready.
 
-## Setup and run on Windows
+## Project layout
 
-Open this folder in VS Code. In a terminal at the project root:
+```text
+Capstone1/
+  app/                      FastAPI routes, services, repositories and SQLite models
+  tests/                    FastAPI tests
+  examples/                 Async probe and SQLite demonstrations
+  scripts/                  Optional FastAPI demo-data scripts
+  netpulse.db               FastAPI SQLite database
+  frontend/                 React, TypeScript and Vite dashboard
+  frontend-react/           Separate React/Vite starter, not the NetPulse dashboard
+  dashboard.html            Standalone HTML dashboard
+  django_netpulse_admin/    Independent Hands-on 8 Django project and db.sqlite3
+  docs-extracted/           Extracted Hands-on 5-9 exercise instructions
+```
+
+The Django project was moved into `Capstone1/django_netpulse_admin`; do not
+mix its `db.sqlite3` with FastAPI's `netpulse.db`. Older historical documents
+may still contain the former Django folder path or outdated completion claims;
+use the commands in this README instead.
+
+## Hands-on 1-9 overview
+
+1. **FastAPI foundations:** define device models and HTTP routes, validate
+   requests and explore the API with Swagger.
+2. **Application architecture:** separate routes, business services,
+   repositories and alert events. An alert is created when a device changes
+   from online to offline; repeating the same status does not create another.
+3. **Python, async and persistence:** use SQLite with SQLAlchemy and compare
+   sequential and concurrent simulated probes. Probes do not ping real devices
+   or update device status.
+4. **Structured logging:** JSON logs and the `X-Request-ID` response header
+   help trace requests through the application.
+5. **API and React:** list, search and filter devices; optionally seed demo
+   devices; connect the Vite dashboard to FastAPI.
+6. **Device management:** register devices and use search, status and type
+   filters in the React dashboard.
+7. **Analytics and alerts:** query `/analytics/devices` for device counts,
+   alert counts, repeated-alert devices and recent alerts. An analytics React
+   component exists, but it is not currently mounted in the main dashboard.
+8. **Django fundamentals:** the independent Django application uses its own
+   ORM, SQLite database, admin, views and templates. See the Django section
+   below for its actual setup and limitations.
+9. **Authentication and secure coding:** the exercise calls for password
+   hashing, JWT login, admin/viewer roles and protected frontend/backend routes.
+   These features are **not implemented** in the current FastAPI application.
+   The existing routes are unauthenticated, and CORS is permissive. Do not
+   expose this development application to untrusted networks.
+
+The extracted instructions for Hands-on 5-9 are in `docs-extracted/`.
+They describe the exercise goals and reference outcomes, not necessarily the
+current implementation or local database counts.
+
+## FastAPI setup and run
+
+From `Capstone1` in PowerShell, with Python installed:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m pytest tests -q
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
 ```
 
-In VS Code, choose **Python: Select Interpreter** and select
-`.venv\Scripts\python.exe`. Open http://127.0.0.1:8000/docs for Swagger UI or
-http://127.0.0.1:8000/health for the health check. The root address
-http://127.0.0.1:8000/ also redirects to Swagger. Press Ctrl+C in the server
-terminal to stop it. Run tests in a separate terminal if the server is running.
-If port 8000 is already in use, add `--port 8002` to the Uvicorn command and
-open http://127.0.0.1:8002/docs instead.
+Use the existing `.venv` if it is already configured. In VS Code select
+`.venv\Scripts\python.exe` as the Python interpreter. Open
+http://127.0.0.1:8001/docs for Swagger or
+http://127.0.0.1:8001/health for the health check. The root redirects to
+Swagger. Stop the server with Ctrl+C. Port 8001 matches the React proxy; if
+you change it, also update `frontend/vite.config.ts`.
 
-## Swagger walkthrough
+Run FastAPI commands from `Capstone1`: its SQLite URL is relative to the
+current working directory. `pytest tests -q` selects the backend suite;
+running pytest over the entire root currently causes a duplicate `test_api.py`
+collection error.
 
-1. In `POST /devices`, select **Try it out**, enter the following and execute.
-   Expect HTTP 201.
+### API walkthrough
+
+In Swagger:
+
+1. Register a device with `POST /devices`, for example:
 
    ```json
    {
@@ -40,50 +98,92 @@ open http://127.0.0.1:8002/docs instead.
    }
    ```
 
-2. Register `SW-102` with name `Floor Switch`, type `switch`, IP
-   `192.168.10.2`, and status `online`. Execute `GET /devices/summary` to
-   see the totals and sorted device types.
-3. In `PATCH /devices/{device_id}/status`, enter `RTR-101` as the ID and
-   `{"status": "offline"}` as the request body. Execute twice; both return 200.
-4. Execute `GET /alerts`: there should be exactly one alert. Registering the
-   same ID again returns 409. After a restart, the records remain; use fresh
-   IDs for another walkthrough.
-5. Execute `GET /devices/RTR-101/probe`. This is a simulation, not a real
-   network check; it does not change the device status or create alerts.
+   A duplicate ID returns HTTP 409. Use a fresh ID if it already exists.
+2. Use `GET /devices`, `GET /devices/summary`, or combine filters such as
+   `GET /devices?status=online&device_type=router&search=Branch`. The list
+   endpoint also accepts `limit` and `offset`.
+3. Use `PATCH /devices/{device_id}/status` with `{"status": "offline"}`.
+   Check `GET /alerts`; repeating the same update does not add another
+   transition alert. Records persist across restarts.
+4. Use `GET /devices/{device_id}/probe` for a simulated check and
+   `GET /analytics/devices` for device and alert analytics.
 
-The static `/devices/summary` path is reserved for the summary, so do not use
-`summary` as a device ID.
+The static `/devices/summary` route is reserved; do not use `summary` as a
+device ID. Include `X-Request-ID: lab-trace-201` in a request to correlate
+its response and structured logs. Invalid request IDs are replaced.
 
-Compare sequential and concurrent simulated checks from the project root:
+### Optional demo data and examples
+
+Back up `netpulse.db` before changing data. These scripts add demo records to
+the current database; they do not reset it. Device seeding skips existing
+demo IDs. Alert seeding skips matching device-ID/message pairs; review the
+script and ensure its referenced demo devices exist before running it.
 
 ```powershell
+.\.venv\Scripts\python.exe -m scripts.seed_devices
+.\.venv\Scripts\python.exe -m scripts.seed_alerts
 .\.venv\Scripts\python.exe -m examples.async_probe_demo
 .\.venv\Scripts\python.exe -m examples.sqlite_crud_demo
 ```
 
-For submission, capture the eight Swagger endpoints, successful registration,
-the single alert after two updates, the probe, demo and passing pytest output.
+## React dashboard
 
-## Architecture
+Install Node.js and npm. With FastAPI running on port 8001, open a second
+PowerShell terminal:
 
-The **routes** validate requests; application exception handlers translate
-service errors into HTTP responses. The **service** enforces uniqueness,
-summarizes devices and detects status transitions.
-The **repository** owns device and alert storage and returns copies. A
-request-scoped database session commits the status update and its alert together
-or rolls them both back on failure. Tests and the CRUD demo use temporary
-databases and never delete the live data. The
-**event** records an alert with a UTC timestamp when a device goes offline.
-These modules are deployed together as one modular monolith.
+```powershell
+cd frontend
+npm install
+npm run build
+npm run dev
+```
 
-The SQLite repository implements the same `DeviceRepository` interface as the
-in-memory implementation, leaving the service's business rules intact.
-FastAPI generates `/openapi.json` from the routes and Pydantic models, including
-the examples and documented error responses, and uses it to render Swagger UI.
+Open the URL Vite prints, normally http://localhost:5173/. The Vite proxy
+forwards `/api` requests to FastAPI. The dashboard includes device summary,
+registration, inventory, search and filters. The analytics component is not
+mounted by `Dashboard.tsx`; use the analytics API or inspect the standalone
+`dashboard.html` separately. The `frontend-react/` folder is a separate
+starter and is not used by these commands.
 
-## Python runtime
+## Hands-on 8: independent Django project
 
-Uvicorn is the ASGI server and FastAPI is the ASGI application. ASGI supports
-async endpoints such as the simulated probe, unlike the older synchronous WSGI
-interface. Database operations run in synchronous dependencies and routes on
-worker threads, so the simulated probe does not block the async event loop.
+The Django project remains separate from FastAPI even though its folder is
+now inside `Capstone1`. Its `manage.py`, templates, admin, migrations and
+`db.sqlite3` belong only to Django. From a new PowerShell terminal:
+
+```powershell
+cd django_netpulse_admin
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py createsuperuser
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8085
+```
+
+Create a superuser interactively only if needed; do not share its password.
+Open http://127.0.0.1:8085/ for the overview,
+http://127.0.0.1:8085/devices/ for inventory filters, and
+http://127.0.0.1:8085/admin/ for Django Admin CRUD. The dashboard counts
+come from the Django database. Stop the server with Ctrl+C.
+
+The request flow is browser -> URL -> view -> Django ORM -> SQLite ->
+template -> browser. The existing `seed_data.py` adds five sample devices
+and may create an admin account with a hardcoded development password.
+Avoid running it; use interactive superuser creation and Django Admin instead.
+This project does not currently have the exercise's 15-device management
+command or its specified test suite. Its development settings are not safe
+for production.
+
+## Validation and troubleshooting
+
+- Backend: run `.\.venv\Scripts\python.exe -m pytest tests -q` from
+  `Capstone1`. Tests use isolated data; counts depend on the current code.
+- Frontend: run `npm run build` from `frontend`; verify browser interactions
+  separately with the API running.
+- Django: run `manage.py check` from `django_netpulse_admin` using its
+  interpreter. Keep the two projects' ports and databases separate.
+- If a port is busy, stop the application using it or select another port.
+  Update the Vite proxy if changing the FastAPI port.
+- Preserve and back up both SQLite files before migrations or demo-data
+  changes. Never publish database files, passwords, tokens or secrets.

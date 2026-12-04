@@ -1,14 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+import structlog
+from fastapi import APIRouter, Depends, Query, status
 
 from app.db.dependencies import get_device_service, get_probe_device
-from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceSummary, StatusUpdate
+from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceSummary, DeviceStatus, DeviceType, StatusUpdate
 from app.services.device_service import DeviceService
 from app.services.probe import ProbeResult, simulate_device_probe
 
 router = APIRouter()
 Service = Annotated[DeviceService, Depends(get_device_service)]
+logger = structlog.get_logger()
 
 
 @router.post(
@@ -18,12 +20,28 @@ Service = Annotated[DeviceService, Depends(get_device_service)]
     responses={409: {"description": "Device ID already exists"}},
 )
 def register_device(device: DeviceCreate, service: Service) -> DeviceResponse:
-    return service.register(device)
+    logger.info("device_registration_requested", device_id=device.device_id)
+    result = service.register(device)
+    logger.info("device_registered", device_id=device.device_id)
+    return result
 
 
 @router.get("/devices", response_model=list[DeviceResponse])
-def list_devices(service: Service) -> list[DeviceResponse]:
-    return service.list()
+def list_devices(
+    service: Service,
+    status: Annotated[DeviceStatus | None, Query()] = None,
+    device_type: Annotated[DeviceType | None, Query()] = None,
+    search: Annotated[str | None, Query()] = None,
+    limit: Annotated[int | None, Query(ge=1)] = None,
+    offset: Annotated[int | None, Query(ge=0)] = None,
+) -> list[DeviceResponse]:
+    return service.list(
+        status=status,
+        device_type=device_type,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/devices/summary", response_model=DeviceSummary)

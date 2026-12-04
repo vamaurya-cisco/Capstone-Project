@@ -1,10 +1,10 @@
 from datetime import timezone
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import AlertRow, DeviceRow
-from app.models import AlertResponse, DeviceResponse, DeviceStatus
+from app.models import AlertResponse, DeviceResponse, DeviceStatus, DeviceType
 
 
 def to_device(row: DeviceRow) -> DeviceResponse:
@@ -25,8 +25,40 @@ class SQLAlchemyDeviceRepository:
         ))
         return device.model_copy(deep=True)
 
-    def list_devices(self) -> list[DeviceResponse]:
-        rows = self._session.scalars(select(DeviceRow))
+    def list_devices(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[DeviceResponse]:
+        query = select(DeviceRow)
+        
+        conditions = []
+        if status:
+            conditions.append(DeviceRow.status == status)
+        if device_type:
+            conditions.append(DeviceRow.device_type == device_type)
+        if search:
+            search_pattern = f"%{search}%"
+            conditions.append(
+                or_(
+                    DeviceRow.device_id.ilike(search_pattern),
+                    DeviceRow.name.ilike(search_pattern),
+                    DeviceRow.ip_address.ilike(search_pattern),
+                )
+            )
+        
+        if conditions:
+            query = query.where(and_(*conditions))
+        
+        if offset:
+            query = query.offset(offset)
+        if limit:
+            query = query.limit(limit)
+        
+        rows = self._session.scalars(query)
         return [to_device(row) for row in rows]
 
     def get_device(self, device_id: str) -> DeviceResponse | None:
