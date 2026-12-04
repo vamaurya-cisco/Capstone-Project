@@ -1,11 +1,9 @@
 # NetPulse capstone: Hands-on 1-9
-<img width="2880" height="2642" alt="screencapture-127-0-0-1-8002-docs-2026-12-03-14_27_48" src="https://github.com/user-attachments/assets/9a85d9e2-75bd-4a69-97c8-14613ef268f4" />
+<img width="2880" height="1530" alt="screencapture-localhost-8080-frontend-login-html-2026-12-04-14_13_52" src="https://github.com/user-attachments/assets/39cafbc2-f05e-40ce-b46f-877b10b71dca" />
 <img width="2880" height="4618" alt="screencapture-localhost-8080-frontend-dashboard-html-2026-12-04-14_14_24" src="https://github.com/user-attachments/assets/5c9e785c-b9b0-4791-b214-69b4d5b3c994" />
 <img width="2880" height="1530" alt="screencapture-localhost-8080-frontend-dashboard-html-2026-12-04-14_14_40" src="https://github.com/user-attachments/assets/a8240465-8061-46f9-97da-f68fc2e004d8" />
 <img width="2880" height="1674" alt="screencapture-localhost-8080-frontend-dashboard-html-2026-12-04-14_14_51" src="https://github.com/user-attachments/assets/ee768a7b-d332-4db9-992b-3447715f2deb" />
 <img width="2880" height="2380" alt="screencapture-localhost-8080-frontend-dashboard-html-2026-12-04-14_17_21" src="https://github.com/user-attachments/assets/2ff7ba2b-4ff1-4269-8c9d-13b02d91f8f0" />
-<img width="2880" height="1530" alt="screencapture-localhost-8080-frontend-login-html-2026-12-04-14_13_52" src="https://github.com/user-attachments/assets/39cafbc2-f05e-40ce-b46f-877b10b71dca" />
-
 
 NetPulse is a local learning project for managing network devices and alerts.
 Hands-on 1-7 use the FastAPI application and its React frontend. Hands-on 8
